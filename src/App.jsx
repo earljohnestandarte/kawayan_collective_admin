@@ -5,28 +5,29 @@ import {
   Settings, 
   Home, 
   BarChart3, 
+  Search, 
   Bell, 
   User, 
   Calendar, 
   MapPin, 
   ArrowRight,
   CheckCircle2,
+  Leaf,
   Droplets,
   ThermometerSun,
   PackageCheck,
   Activity,
   FlaskConical,
   Wind,
-  ArrowUpRight,
-  Terminal
+  ArrowUpRight
 } from 'lucide-react';
 
 /**
  * SENIOR DEV NOTE:
- * 2025 Design Update - v2.3 "Clean Industrial"
- * - Font Stack: Switched to 'Inter' for main UI (clean, modern, legible).
- * - Typography: Retained 'font-mono' ONLY for data values (IDs, numbers) for contrast.
- * - Visuals: Softened shadows and spacing to match the sans-serif typeface.
+ * 2025 Modern Tech Overhaul - v2.1 Updates
+ * - Refined Stats Cards: Added granular breakdown for Yield and Inventory.
+ * - Smart Table Logic: Batches are now sorted by "Nearest to Completion".
+ * - Dynamic Coloring: Batch rows inherit the color of their specific stage.
  */
 
 // --- MOCK DATA ---
@@ -34,9 +35,9 @@ const DETAILED_STATS = [
   { 
     id: 'wip',
     label: 'Work In Progress', 
-    subLabel: 'Active: Stages 1-4',
+    subLabel: 'Active in Stages 1-4',
     value: '12', 
-    unit: 'BATCHES',
+    unit: 'Batches',
     icon: Sprout, 
     color: 'text-emerald-500', 
     bg: 'bg-emerald-500/10',
@@ -46,13 +47,13 @@ const DETAILED_STATS = [
     id: 'inventory',
     label: 'Total Inventory', 
     value: '840', 
-    unit: 'CULMS', 
+    unit: 'Culms', 
     icon: BarChart3, 
     color: 'text-blue-500', 
     bg: 'bg-blue-500/10',
     breakdown: [
       { label: 'Ready to Sell', val: 121, color: 'text-emerald-600' },
-      { label: 'Unready / Process', val: 719, color: 'text-amber-600' }
+      { label: 'Unready / Processing', val: 719, color: 'text-amber-600' }
     ]
   },
   { 
@@ -79,39 +80,39 @@ const STAGE_DATA = [
 
 // Sorted by Stage (Descending) so nearest to finish is at top
 const ACTIVE_BATCHES = [
-  { id: '2025-041', species: 'Bambusa Blumeana', stageId: 4, stageName: 'DRYING', progress: 80 },
-  { id: '2025-044', species: 'Dendrocalamus Asper', stageId: 3, stageName: 'TREATMENT', progress: 60 },
-  { id: '2025-048', species: 'Bambusa Vulgaris', stageId: 2, stageName: 'PRE-TREAT', progress: 40 },
-  { id: '2025-050', species: 'Bambusa Blumeana', stageId: 1, stageName: 'GROWING', progress: 20 },
+  { id: '2025-041', species: 'Bambusa Blumeana', stageId: 4, stageName: 'Drying', progress: 80 },
+  { id: '2025-044', species: 'Dendrocalamus Asper', stageId: 3, stageName: 'Treatment', progress: 60 },
+  { id: '2025-048', species: 'Bambusa Vulgaris', stageId: 2, stageName: 'Pre-Treatment', progress: 40 },
+  { id: '2025-050', species: 'Bambusa Blumeana', stageId: 1, stageName: 'Growing', progress: 20 },
 ];
 
 const RECENT_ACTIVITY = [
-  { id: 1, action: 'Batch #2025-042 Created', time: '09:42:15', user: 'J. Dela Cruz' },
-  { id: 2, action: 'Stage 2: Curing Completed', time: '08:15:00', user: 'SYSTEM' },
-  { id: 3, action: 'Quality Check Failed', time: 'YESTERDAY', user: 'M. Santos' },
+  { id: 1, action: 'Batch #2025-042 Created', time: '09:42 AM', user: 'J. Dela Cruz' },
+  { id: 2, action: 'Stage 2: Curing Completed', time: '08:15 AM', user: 'System' },
+  { id: 3, action: 'Quality Check Failed (Batch #2025-039)', time: 'Yesterday', user: 'M. Santos' },
 ];
 
 // --- SHARED UI COMPONENTS ---
 
 const Card = ({ children, className = "" }) => (
-  <div className={`bg-white rounded-xl border border-slate-200 shadow-sm transition-all duration-200 ${className}`}>
+  <div className={`bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 ${className}`}>
     {children}
   </div>
 );
 
 const Badge = ({ children, className }) => {
   return (
-    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wide ${className}`}>
+    <span className={`text-xs font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${className}`}>
       {children}
     </span>
   );
 };
 
 const Button = ({ children, variant = 'primary', onClick, type = 'button', className = '' }) => {
-  const baseStyle = "px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-150 flex items-center justify-center gap-2 active:translate-y-0.5";
+  const baseStyle = "px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2 text-sm tracking-wide";
   const variants = {
-    primary: "bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/10",
-    secondary: "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300",
+    primary: "bg-slate-900 hover:bg-slate-800 text-white shadow-lg shadow-slate-900/20",
+    secondary: "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400",
     ghost: "text-slate-600 hover:bg-slate-100",
     danger: "text-red-600 border border-red-200 hover:bg-red-50"
   };
@@ -131,26 +132,26 @@ const Button = ({ children, variant = 'primary', onClick, type = 'button', class
 
 const Header = ({ activePage, setActivePage }) => {
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-200 h-16">
+    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200 h-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
         {/* Logo Area */}
         <div 
           className="flex items-center gap-3 cursor-pointer group" 
           onClick={() => setActivePage('home')}
         >
-          <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center shadow-lg group-hover:bg-emerald-600 transition-colors">
-            <Terminal className="text-white w-5 h-5" />
+          <div className="w-9 h-9 bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-lg flex items-center justify-center shadow-emerald-500/30 shadow-lg group-hover:scale-105 transition-transform">
+            <Sprout className="text-white w-5 h-5" />
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-base font-bold text-slate-900 leading-none">
+          <div>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight leading-tight">
               KAWAYAN<span className="text-emerald-600">TRACKER</span>
             </h1>
-            <p className="text-[10px] text-slate-400 font-medium tracking-wide uppercase">v2.5 PROD</p>
+            <p className="text-[10px] text-slate-400 font-mono tracking-widest uppercase">Automation Sys v2.5</p>
           </div>
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1 p-1.5 bg-slate-100/50 rounded-xl border border-slate-200/50">
+        <nav className="hidden md:flex items-center p-1 bg-slate-100/50 rounded-lg border border-slate-200/50 backdrop-blur-sm">
           {[
             { id: 'home', label: 'Dashboard', icon: Home },
             { id: 'new-batch', label: 'New Batch', icon: PlusCircle },
@@ -160,9 +161,9 @@ const Header = ({ activePage, setActivePage }) => {
               key={item.id}
               onClick={() => setActivePage(item.id)}
               className={`
-                flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200
+                flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all duration-200
                 ${activePage === item.id 
-                  ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200' 
+                  ? 'bg-white text-emerald-600 shadow-sm ring-1 ring-slate-200' 
                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/50'}
               `}
             >
@@ -174,13 +175,13 @@ const Header = ({ activePage, setActivePage }) => {
 
         {/* User / Actions */}
         <div className="flex items-center gap-3">
-          <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+          <div className="h-8 w-[1px] bg-slate-200 mx-1 hidden sm:block"></div>
           <button className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors relative">
             <Bell className="w-5 h-5" />
-            <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white"></span>
           </button>
-          <div className="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center border border-slate-200 cursor-pointer hover:border-emerald-400 transition-colors">
-            <span className="text-xs font-bold text-slate-600">JD</span>
+          <div className="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center border border-slate-200 cursor-pointer hover:ring-2 hover:ring-slate-200 transition-all">
+            <User className="w-4 h-4 text-slate-600" />
           </div>
         </div>
       </div>
@@ -192,10 +193,13 @@ const Footer = () => (
   <footer className="bg-slate-950 text-slate-400 py-8 mt-auto border-t border-slate-800">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row justify-between items-center gap-4">
       <div className="flex items-center gap-2">
-        <span className="font-semibold text-sm text-slate-300 tracking-wide">KAWAYAN_OS</span>
+        <div className="w-6 h-6 bg-emerald-900/50 rounded flex items-center justify-center border border-emerald-900">
+            <Sprout className="text-emerald-500 w-3 h-3" />
+        </div>
+        <span className="font-mono text-sm text-slate-300 tracking-wider">KAWAYAN_OS</span>
       </div>
-      <p className="text-[11px] text-slate-500 font-medium">System Operational | Latency: 24ms</p>
-      <div className="flex gap-6 text-[11px] font-semibold tracking-wider uppercase text-slate-500">
+      <p className="text-xs text-slate-500 font-mono">SYSTEM STATUS: OPERATIONAL | © 2025 AGRITECH</p>
+      <div className="flex gap-6 text-xs font-medium tracking-wide uppercase">
         <a href="#" className="hover:text-emerald-400 transition-colors">Privacy</a>
         <a href="#" className="hover:text-emerald-400 transition-colors">Docs</a>
         <a href="#" className="hover:text-emerald-400 transition-colors">Support</a>
@@ -207,7 +211,7 @@ const Footer = () => (
 // --- COMPONENT: PROCESS PIPELINE ---
 const ProcessPipeline = () => (
   <div className="w-full bg-white border border-slate-200 rounded-xl shadow-sm p-1 overflow-hidden">
-     <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-slate-100">
+     <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-slate-200/50">
        {STAGE_DATA.map((stage, idx) => (
          <div key={stage.id} className="bg-white p-4 relative group hover:bg-slate-50 transition-colors">
             <div className="flex items-center justify-between mb-3">
@@ -215,10 +219,10 @@ const ProcessPipeline = () => (
               <stage.icon className={`w-4 h-4 ${stage.color.split(' ')[1]}`} />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-semibold text-slate-700 mb-1">{stage.title}</span>
+              <span className="text-sm font-medium text-slate-700 mb-1">{stage.title}</span>
               <div className="flex items-end justify-between">
-                <span className="text-2xl font-bold text-slate-900 font-mono tracking-tight">{stage.count}</span>
-                <span className="text-[10px] text-slate-400 mb-1 uppercase font-medium">units</span>
+                <span className="text-2xl font-bold text-slate-900">{stage.count}</span>
+                <span className="text-xs text-slate-400 mb-1">units</span>
               </div>
             </div>
             
@@ -226,7 +230,7 @@ const ProcessPipeline = () => (
             
             {idx !== 4 && (
               <div className="hidden md:block absolute top-1/2 -right-3 z-10 text-slate-200">
-                 <ArrowRight className="w-4 h-4" />
+                 <ArrowRight className="w-5 h-5" />
               </div>
             )}
          </div>
@@ -244,7 +248,7 @@ const HomePage = ({ setActivePage }) => (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Mission Control</h2>
-        <p className="text-slate-500 text-sm font-medium">Real-time telemetry & batch processing.</p>
+        <p className="text-slate-500 text-sm">Real-time telemetry and batch processing overview.</p>
       </div>
       <Button onClick={() => setActivePage('new-batch')}>
         <PlusCircle className="w-4 h-4" />
@@ -255,11 +259,11 @@ const HomePage = ({ setActivePage }) => (
     {/* FEATURE: 5-Container Pipeline */}
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-600" />
-          Pipeline Status
+          Live Pipeline Status
         </h3>
-        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">LIVE UPDATES</span>
+        <span className="text-xs text-slate-500 font-mono">UPDATED: JUST NOW</span>
       </div>
       <ProcessPipeline />
     </section>
@@ -270,34 +274,34 @@ const HomePage = ({ setActivePage }) => (
         <Card key={index} className="p-5 relative overflow-hidden flex flex-col justify-between min-h-[160px]">
           <div className="flex justify-between items-start relative z-10 mb-4">
             <div>
-              <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{stat.label}</p>
-                 {stat.subLabel && <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 w-fit font-medium">{stat.subLabel}</span>}
+                 {stat.subLabel && <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">{stat.subLabel}</span>}
               </div>
-              <div className="flex items-baseline gap-2 mt-3">
-                <h3 className="text-3xl font-bold text-slate-900 font-mono tracking-tight">{stat.value}</h3>
-                {stat.unit && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{stat.unit}</span>}
+              <div className="flex items-baseline gap-2 mt-2">
+                <h3 className="text-3xl font-bold text-slate-900">{stat.value}</h3>
+                {stat.unit && <span className="text-xs text-slate-400">{stat.unit}</span>}
               </div>
             </div>
-            <div className={`p-2.5 rounded-lg border ${stat.bg} ${stat.color.replace('text-', 'border-').replace('600', '200').replace('500', '200')}`}>
+            <div className={`p-2.5 rounded-lg ${stat.bg}`}>
               <stat.icon className={`w-5 h-5 ${stat.color}`} />
             </div>
           </div>
 
           {/* Granular Breakdowns */}
-          <div className="relative z-10 border-t border-dashed border-slate-200 pt-3 mt-auto">
+          <div className="relative z-10 border-t border-slate-100 pt-3 mt-auto">
             {stat.breakdown ? (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {stat.breakdown.map((item, i) => (
-                  <div key={i} className="flex justify-between text-[11px] uppercase tracking-wide font-medium">
+                  <div key={i} className="flex justify-between text-xs">
                     <span className="text-slate-500">{item.label}</span>
-                    <span className={`font-bold ${item.color || 'text-slate-800'} font-mono`}>{item.val}</span>
+                    <span className={`font-semibold ${item.color || 'text-slate-700'}`}>{item.val}</span>
                   </div>
                 ))}
               </div>
             ) : (
-               <div className="flex items-center text-[11px] font-bold uppercase tracking-wide text-emerald-600">
-                 <ArrowUpRight className="w-3.5 h-3.5 mr-1" /> {stat.footer}
+               <div className="flex items-center text-xs font-medium text-emerald-600">
+                 <ArrowUpRight className="w-3 h-3 mr-1" /> {stat.footer}
                </div>
             )}
           </div>
@@ -311,40 +315,41 @@ const HomePage = ({ setActivePage }) => (
       <Card className="lg:col-span-2 overflow-hidden flex flex-col">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex flex-col">
-             <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm uppercase tracking-wide">
+             <h3 className="font-semibold text-slate-800 flex items-center gap-2">
                 <PackageCheck className="w-4 h-4 text-slate-500" />
-                Work in Progress
+                Active Batches
              </h3>
-             <span className="text-[10px] text-slate-400 mt-1 font-medium">Sort: Completion Time (Ascending)</span>
+             <span className="text-[10px] text-slate-400 mt-0.5">Sorted by nearest to completion</span>
           </div>
-          <Button variant="secondary" className="text-[10px] h-8 px-3">Filter View</Button>
+          <Button variant="secondary" className="text-xs h-8 px-3">Filter View</Button>
         </div>
         <div className="overflow-x-auto flex-grow">
           <table className="w-full text-sm text-left">
-            <thead className="bg-white text-slate-400 text-[11px] uppercase font-bold tracking-wider border-b border-slate-200">
+            <thead className="bg-white text-slate-400 text-xs uppercase font-semibold tracking-wider border-b border-slate-100">
               <tr>
-                <th className="px-6 py-3">ID</th>
-                <th className="px-6 py-3">Species</th>
-                <th className="px-6 py-3">Stage Status</th>
-                <th className="px-6 py-3">State</th>
+                <th className="px-6 py-4">Batch ID</th>
+                <th className="px-6 py-4">Species</th>
+                <th className="px-6 py-4">Current Stage</th>
+                <th className="px-6 py-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-50">
               {ACTIVE_BATCHES.map((batch) => {
+                // Get styles based on stage ID
                 const stageStyles = STAGE_DATA.find(s => s.id === batch.stageId)?.color || '';
-                const borderColor = stageStyles.split(' ')[0].replace('border-', 'bg-'); 
+                const borderColor = stageStyles.split(' ')[0].replace('border-', 'bg-'); // Hack to get bg color equivalent
                 
                 return (
-                  <tr key={batch.id} className="hover:bg-slate-50 transition-colors group cursor-pointer">
-                    <td className="px-6 py-4 font-bold text-slate-700 font-mono group-hover:text-emerald-700">
+                  <tr key={batch.id} className="hover:bg-slate-50/80 transition-colors group cursor-pointer">
+                    <td className="px-6 py-4 font-mono text-slate-700 group-hover:text-emerald-700">
                       #{batch.id}
                     </td>
-                    <td className="px-6 py-4 text-slate-600 font-medium">{batch.species}</td>
+                    <td className="px-6 py-4 text-slate-600">{batch.species}</td>
                     <td className="px-6 py-4">
-                      <div className="flex flex-col gap-2">
-                        <div className="flex justify-between items-center text-[10px] uppercase tracking-wide font-bold">
-                          <span className={`${stageStyles.split(' ')[1]}`}>{batch.stageName}</span>
-                          <span className="text-slate-400 font-mono">{batch.progress}%</span>
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className={`font-medium ${stageStyles.split(' ')[1]}`}>{batch.stageName}</span>
+                          <span className="text-slate-400">{batch.progress}%</span>
                         </div>
                         <div className="w-24 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                           <div className={`h-1.5 rounded-full ${borderColor.replace('bg-', 'bg-')}`} style={{ width: `${batch.progress}%` }}></div>
@@ -352,8 +357,8 @@ const HomePage = ({ setActivePage }) => (
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                       <Badge className={`${stageStyles} bg-opacity-0`}>
-                         ON GOING
+                       <Badge className={`${stageStyles} bg-opacity-10 border-opacity-30`}>
+                         On Going
                        </Badge>
                     </td>
                   </tr>
@@ -367,24 +372,24 @@ const HomePage = ({ setActivePage }) => (
       {/* Activity Feed */}
       <Card className="p-0 overflow-hidden flex flex-col h-full">
         <div className="p-5 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wide">System Logs</h3>
+          <h3 className="font-semibold text-slate-800">System Logs</h3>
         </div>
         <div className="p-5 space-y-6">
           {RECENT_ACTIVITY.map((activity) => (
             <div key={activity.id} className="flex gap-4 relative">
               {/* Timeline Line */}
-              <div className="absolute left-[9px] top-2 bottom-[-24px] w-px bg-slate-200 last:hidden border-l border-dashed border-slate-300"></div>
+              <div className="absolute left-[9px] top-2 bottom-[-24px] w-px bg-slate-200 last:hidden"></div>
               
-              <div className="mt-1 w-5 h-5 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center z-10">
+              <div className="mt-1 w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center z-10">
                 <div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>
               </div>
               <div className="flex-1">
-                <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">{activity.action}</p>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-[11px] text-slate-500 flex items-center gap-1 font-medium">
+                <p className="text-sm font-medium text-slate-700">{activity.action}</p>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-xs text-slate-500 flex items-center gap-1">
                     <User className="w-3 h-3" /> {activity.user}
                   </span>
-                  <span className="text-[10px] font-mono font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                  <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
                     {activity.time}
                   </span>
                 </div>
@@ -412,15 +417,15 @@ const NewBatchPage = ({ setActivePage }) => {
   if (submitted) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] animate-in zoom-in duration-300">
-        <div className="w-20 h-20 bg-emerald-50 border border-emerald-200 rounded-full flex items-center justify-center mb-6 ring-4 ring-emerald-50/50">
-          <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+        <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-6 ring-4 ring-emerald-50/50">
+          <CheckCircle2 className="w-10 h-10 text-emerald-500" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Batch Initiated</h2>
-        <p className="text-slate-500 mt-2 text-center max-w-xs text-sm">
-          Successfully registered Batch <span className="font-mono font-bold text-slate-800">#2025-050</span> to the pipeline.
+        <h2 className="text-3xl font-bold text-slate-900">Batch Initiated</h2>
+        <p className="text-slate-500 mt-2 text-center max-w-xs">
+          Batch #2025-050 has been registered into the pipeline successfully.
         </p>
         <div className="mt-8 w-48 h-1 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-emerald-500 animate-pulse w-full"></div>
+          <div className="h-full bg-emerald-500 animate-progress-indeterminate"></div>
         </div>
       </div>
     );
@@ -431,15 +436,15 @@ const NewBatchPage = ({ setActivePage }) => {
       <div className="mb-8">
         <button 
           onClick={() => setActivePage('home')}
-          className="text-slate-400 hover:text-slate-800 text-xs font-bold uppercase tracking-wide flex items-center gap-2 mb-4 transition-colors"
+          className="text-slate-400 hover:text-slate-700 text-sm flex items-center gap-2 mb-4 transition-colors"
         >
           <ArrowRight className="w-4 h-4 rotate-180" /> Return to Dashboard
         </button>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">New Batch Entry</h1>
-        <p className="text-slate-500 mt-1 text-sm">Input harvest parameters to generate a tracking ID.</p>
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">New Batch Entry</h1>
+        <p className="text-slate-500 mt-1">Fill in the harvest data to generate a tracking ID.</p>
       </div>
 
-      <Card className="p-8 border-t-4 border-t-emerald-600">
+      <Card className="p-8 border-t-4 border-t-emerald-500">
         <form onSubmit={handleSubmit} className="space-y-8">
           
           {/* Section 1 */}
@@ -449,25 +454,25 @@ const NewBatchPage = ({ setActivePage }) => {
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Source Location</label>
+                <label className="text-sm font-medium text-slate-700">Source Location</label>
                 <div className="relative group">
-                  <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
+                  <MapPin className="absolute left-3 top-2.5 w-5 h-5 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
                   <input 
                     type="text" 
                     required
                     placeholder="Sector ID" 
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 outline-none transition-all text-sm font-medium"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Harvest Date</label>
+                <label className="text-sm font-medium text-slate-700">Harvest Date</label>
                 <div className="relative group">
-                  <Calendar className="absolute left-3 top-3 w-4 h-4 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
+                  <Calendar className="absolute left-3 top-2.5 w-5 h-5 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
                   <input 
                     type="date" 
                     required
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 outline-none transition-all text-sm font-medium"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
                   />
                 </div>
               </div>
@@ -481,38 +486,38 @@ const NewBatchPage = ({ setActivePage }) => {
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Species Select</label>
-                <select className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 outline-none text-sm font-medium">
-                  <option>Bambusa Blumeana (Tinik)</option>
-                  <option>Dendrocalamus Asper (Giant)</option>
+                <label className="text-sm font-medium text-slate-700">Bamboo Species</label>
+                <select className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                  <option>Bambusa Blumeana (Kawayan Tinik)</option>
+                  <option>Dendrocalamus Asper (Giant Bamboo)</option>
                   <option>Bambusa Vulgaris</option>
                 </select>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Culm Count</label>
+                <label className="text-sm font-medium text-slate-700">Count (Culms)</label>
                 <input 
                   type="number" 
                   placeholder="0"
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 outline-none text-sm font-medium font-mono"
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none"
                 />
               </div>
             </div>
             
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Inspection Log</label>
+              <label className="text-sm font-medium text-slate-700">Visual Inspection Notes</label>
               <textarea 
                 rows="3"
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 outline-none resize-none text-sm"
-                placeholder="Notes on visual defects..."
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none"
+                placeholder="Describe any initial defects, color variations, or specific handling instructions..."
               ></textarea>
             </div>
           </div>
 
           <div className="pt-6 flex gap-4 justify-end border-t border-slate-100">
-            <Button variant="secondary" onClick={() => setActivePage('home')}>Cancel</Button>
-            <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 border-none shadow-lg shadow-emerald-600/20">
-              Initialize <ArrowRight className="w-4 h-4" />
+            <Button variant="secondary" onClick={() => setActivePage('home')}>Cancel Entry</Button>
+            <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 border-none shadow-emerald-500/30">
+              Initialize Tracking <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
         </form>
@@ -524,15 +529,15 @@ const NewBatchPage = ({ setActivePage }) => {
 const SettingsPage = () => (
   <div className="max-w-4xl mx-auto animate-in fade-in duration-500">
     <div className="mb-8">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">System Config</h1>
-      <p className="text-slate-500 text-sm">IoT Sensor calibration & User Protocols.</p>
+      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">System Configuration</h1>
+      <p className="text-slate-500 text-sm">Manage sensor thresholds and notification protocols.</p>
     </div>
     
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Sidebar for Settings (Visual Only) */}
       <div className="lg:col-span-1 space-y-2">
-        {['General', 'Notifications', 'Sensors & IoT', 'Users', 'Security'].map((item, idx) => (
-          <button key={item} className={`w-full text-left px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${idx === 2 ? 'bg-slate-900 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 hover:text-slate-800'}`}>
+        {['General', 'Notifications', 'Sensors & Devices', 'Users', 'Security'].map((item, idx) => (
+          <button key={item} className={`w-full text-left px-4 py-2 rounded-lg text-sm font-medium transition-colors ${idx === 2 ? 'bg-white text-emerald-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}>
             {item}
           </button>
         ))}
@@ -541,48 +546,48 @@ const SettingsPage = () => (
       {/* Main Settings Content */}
       <div className="lg:col-span-2 space-y-6">
         <Card>
-          <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm uppercase tracking-wide">
-              <ThermometerSun className="w-4 h-4 text-emerald-600" /> 
-              Sensor Calibration
+          <div className="p-6 border-b border-slate-100">
+            <h3 className="font-bold text-slate-800 flex items-center gap-2">
+              <ThermometerSun className="w-5 h-5 text-emerald-600" /> 
+              IoT Sensor Calibration
             </h3>
-            <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-wide">Define trigger thresholds.</p>
+            <p className="text-sm text-slate-500 mt-1">Define acceptable ranges for automated alerts.</p>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
              <div className="space-y-2">
-               <label className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">Target Moisture</label>
+               <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Target Moisture %</label>
                <div className="flex items-center gap-2">
-                 <input type="number" defaultValue="12" className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono font-medium" />
-                 <span className="text-slate-400 text-xs font-bold">%</span>
+                 <input type="number" defaultValue="12" className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm font-mono" />
+                 <span className="text-slate-400 text-sm font-medium">%</span>
                </div>
              </div>
              <div className="space-y-2">
-               <label className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">Kiln Max Temp</label>
+               <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Kiln Max Temp</label>
                <div className="flex items-center gap-2">
-                 <input type="number" defaultValue="65" className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono font-medium" />
-                 <span className="text-slate-400 text-xs font-bold">°C</span>
+                 <input type="number" defaultValue="65" className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm font-mono" />
+                 <span className="text-slate-400 text-sm font-medium">°C</span>
                </div>
              </div>
              <div className="md:col-span-2 pt-2">
-               <div className="flex items-center gap-3 p-3 bg-blue-50 text-blue-800 rounded-lg text-xs border border-blue-100">
+               <div className="flex items-center gap-3 p-3 bg-blue-50 text-blue-700 rounded-lg text-sm border border-blue-100">
                  <Activity className="w-4 h-4" />
-                 <span className="font-medium uppercase tracking-wide">Auto-adjust: <strong>ACTIVE</strong> (Ambient Mode)</span>
+                 <span>Auto-adjustment is currently <strong>ENABLED</strong> based on ambient humidity.</span>
                </div>
              </div>
           </div>
         </Card>
 
         <Card className="border-red-100 overflow-hidden">
-          <div className="bg-red-50/30 p-6 border-b border-red-100">
-             <h3 className="font-bold text-red-700 text-sm uppercase tracking-wide">Danger Zone</h3>
-             <p className="text-[10px] text-red-600/80 mt-1 uppercase">Irreversible Admin Actions.</p>
+          <div className="bg-red-50/50 p-6 border-b border-red-100">
+             <h3 className="font-bold text-red-700">Danger Zone</h3>
+             <p className="text-sm text-red-600/80 mt-1">Advanced administration controls.</p>
           </div>
           <div className="p-6 flex items-center justify-between">
              <div>
-               <p className="text-xs font-bold text-slate-800 uppercase">Purge Batch Data</p>
-               <p className="text-[10px] text-slate-500 uppercase">Delete closed batches &gt; 1 year.</p>
+               <p className="text-sm font-medium text-slate-800">Purge Batch Data</p>
+               <p className="text-xs text-slate-500">Permanently delete all closed batches older than 2024.</p>
              </div>
-             <Button variant="danger" className="text-[10px] px-3 py-1.5">EXECUTE PURGE</Button>
+             <Button variant="danger" className="text-xs px-3 py-1.5">Execute Purge</Button>
           </div>
         </Card>
       </div>
@@ -595,31 +600,30 @@ const SettingsPage = () => (
 export default function App() {
   const [activePage, setActivePage] = useState('home');
 
-  return (
-    <>
-      {/* INJECT INTER FONT */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
+  <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;700&display=swap');
         
         :root {
-          font-family: 'Inter', sans-serif;
+          font-family: 'Roboto Mono', monospace;
         }
       `}</style>
 
-      <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
-        <Header activePage={activePage} setActivePage={setActivePage} />
-        <main className="flex-grow container mx-auto px-4 sm:px-6 py-8 max-w-7xl">
-          {(() => {
-            switch (activePage) {
-              case 'home': return <HomePage setActivePage={setActivePage} />;
-              case 'new-batch': return <NewBatchPage setActivePage={setActivePage} />;
-              case 'settings': return <SettingsPage />;
-              default: return <HomePage setActivePage={setActivePage} />;
-            }
-          })()}
-        </main>
-        <Footer />
-      </div>
-    </>
+  const renderContent = () => {
+    switch (activePage) {
+      case 'home': return <HomePage setActivePage={setActivePage} />;
+      case 'new-batch': return <NewBatchPage setActivePage={setActivePage} />;
+      case 'settings': return <SettingsPage />;
+      default: return <HomePage setActivePage={setActivePage} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/50 font-sans text-slate-900 flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+      <Header activePage={activePage} setActivePage={setActivePage} />
+      <main className="flex-grow container mx-auto px-4 sm:px-6 py-8 max-w-7xl">
+        {renderContent()}
+      </main>
+      <Footer />
+    </div>
   );
 }
