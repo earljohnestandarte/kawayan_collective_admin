@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Sprout, 
   Plus, 
@@ -6,8 +6,7 @@ import {
   LayoutGrid, 
   BarChart3, 
   Bell, 
-  User, 
-  Calendar, 
+  CalendarDays, 
   MapPin, 
   ArrowRight,
   CheckCircle2,
@@ -17,18 +16,24 @@ import {
   Activity,
   FlaskConical,
   Wind,
-  MoreHorizontal,
   ChevronRight,
-  Zap
+  Zap,
+  Filter,
+  ChevronDown,
+  AlertCircle,
+  Clock,
+  CheckCircle,
+  ListFilter,
+  ArrowDownUp,
+  X
 } from 'lucide-react';
 
 /**
  * SENIOR DEV NOTE:
- * 2025 Design Update - v3.1 "Warm Modern"
- * - Philosophy: Blend minimalism with user-friendliness. Focus on subtle depth and clear content separation.
- * - Font: 'Inter' for readability and modern appeal.
- * - Palette: Soft grays with emerald accents.
- * - Visuals: Subtle borders, light shadows, distinct card elements.
+ * v4.7 "Visual Polish Restoration"
+ * - UI: Reverted Dropdown styling to use custom disabled options for headers (Sequence/Filter) instead of <optgroup>.
+ * - Reason: Provides better visual control (bold headers, spacers) as requested by the user.
+ * - Logic: Retains all strict filtering capabilities for Stage and Status.
  */
 
 // --- MOCK DATA ---
@@ -79,11 +84,58 @@ const STAGE_DATA = [
   { id: 5, title: 'Finished Product', count: 121, icon: Package, status: 'success' },
 ];
 
+// MOCK DATA
 const ACTIVE_BATCHES = [
-  { id: '2025-041', species: 'Bambusa Blumeana', stageId: 4, stageName: 'Drying', progress: 80 },
-  { id: '2025-044', species: 'Dendrocalamus Asper', stageId: 3, stageName: 'Treatment', progress: 60 },
-  { id: '2025-048', species: 'Bambusa Vulgaris', stageId: 2, stageName: 'Pre-Treatment', progress: 40 },
-  { id: '2025-050', species: 'Bambusa Blumeana', stageId: 1, stageName: 'Growing', progress: 20 },
+  { 
+    id: '2025-044', 
+    date: '2025-11-01',
+    species: 'Dendrocalamus Asper', 
+    stageId: 3, 
+    stageName: 'Treatment', 
+    progress: 60, 
+    status: 'Overdue', 
+    daysLeft: -2
+  },
+  { 
+    id: '2025-050', 
+    date: '2025-11-19',
+    species: 'Bambusa Blumeana', 
+    stageId: 1, 
+    stageName: 'Growing', 
+    progress: 20, 
+    status: 'Processing',
+    daysLeft: 45
+  },
+  { 
+    id: '2025-039', 
+    date: '2025-09-01',
+    species: 'Bambusa Blumeana', 
+    stageId: 5, 
+    stageName: 'Finished Product', 
+    progress: 100, 
+    status: 'Complete',
+    daysLeft: 0
+  },
+  { 
+    id: '2025-048', 
+    date: '2025-11-15',
+    species: 'Bambusa Vulgaris', 
+    stageId: 2, 
+    stageName: 'Pre-Treatment', 
+    progress: 40, 
+    status: 'Issue', 
+    issueContext: 'Kiln Malfunction'
+  },
+  { 
+    id: '2025-041', 
+    date: '2025-10-15',
+    species: 'Bambusa Blumeana', 
+    stageId: 4, 
+    stageName: 'Drying', 
+    progress: 80, 
+    status: 'Processing',
+    daysLeft: 12
+  },
 ];
 
 const RECENT_ACTIVITY = [
@@ -101,16 +153,46 @@ const Card = ({ children, className = "" }) => (
   </div>
 );
 
-const Badge = ({ children, variant = 'neutral' }) => {
-  const styles = {
-    neutral: "bg-slate-100 text-slate-600",
-    active: "bg-emerald-50 text-emerald-700",
-    alert: "bg-red-50 text-red-700",
-  };
+const StatusBadge = ({ status, daysLeft, issueContext }) => {
+  let styles = "bg-slate-100 text-slate-600 border-slate-200";
+  let icon = <Clock className="w-3 h-3" />;
+  let label = status;
+  let subtext = daysLeft ? `${daysLeft}d left` : '';
+
+  switch (status) {
+    case 'Complete':
+      styles = "bg-emerald-50 text-emerald-700 border-emerald-200";
+      icon = <CheckCircle className="w-3 h-3" />;
+      subtext = "";
+      break;
+    case 'Overdue':
+      styles = "bg-amber-50 text-amber-700 border-amber-200";
+      icon = <AlertCircle className="w-3 h-3" />;
+      subtext = daysLeft ? `${Math.abs(daysLeft)}d overdue` : 'Late';
+      break;
+    case 'Issue':
+      styles = "bg-red-50 text-red-700 border-red-200";
+      icon = <AlertCircle className="w-3 h-3" />;
+      subtext = issueContext || 'Attention needed';
+      break;
+    case 'Processing':
+    default:
+      styles = "bg-blue-50 text-blue-700 border-blue-200";
+      icon = <Activity className="w-3 h-3" />;
+      break;
+  }
+
   return (
-    <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${styles[variant]}`}>
-      {children}
-    </span>
+    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium ${styles}`}>
+      {icon}
+      <span>{label}</span>
+      {subtext && (
+        <>
+          <span className="opacity-40">•</span>
+          <span className="opacity-90">{subtext}</span>
+        </>
+      )}
+    </div>
   );
 };
 
@@ -189,30 +271,53 @@ const Header = ({ activePage, setActivePage }) => {
   );
 };
 
-// --- COMPONENT: PROCESS PIPELINE ---
-const ProcessPipeline = () => (
-  <Card className="p-6">
-     <div className="flex justify-between items-start relative">
+// --- COMPONENT: PROCESS PIPELINE (INTERACTIVE) ---
+const ProcessPipeline = ({ selectedStage, onSelectStage }) => (
+  <Card className="p-6 transition-all duration-300">
+     <div className="flex justify-between items-center relative">
        {/* Connecting Line */}
-       <div className="absolute left-10 right-10 top-7 w-auto h-px bg-slate-200 -z-10"></div>
+       <div className="absolute left-10 right-10 top-1/2 -mt-4 w-auto h-px bg-slate-100 -z-10"></div>
        
        {STAGE_DATA.map((stage, idx) => {
          const isActive = stage.status === 'active' || stage.status === 'warning';
+         const isLast = idx === STAGE_DATA.length - 1;
+         const isSelected = selectedStage === stage.id;
+         const isDimmed = selectedStage && !isSelected;
          
          return (
-           <div key={stage.id} className="flex flex-col items-center gap-3 w-32 shrink-0 group">
-              <div className={`
-                w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300
-                ${isActive ? 'border-emerald-500 bg-emerald-50 text-emerald-600 shadow-md shadow-emerald-500/10' : 
-                  'border-slate-200 bg-slate-50 text-slate-400 group-hover:border-slate-300'}
-              `}>
-                <stage.icon className="w-5 h-5" />
-              </div>
-              <div className="text-center mt-1">
-                <p className={`text-sm font-medium ${isActive ? 'text-slate-900' : 'text-slate-600'}`}>{stage.title}</p>
-                <p className="text-xs font-mono text-slate-500 mt-1">{stage.count} units</p>
-              </div>
-           </div>
+           <React.Fragment key={stage.id}>
+             <button 
+                onClick={() => onSelectStage(stage.id)}
+                className={`
+                  flex flex-col items-center gap-3 w-28 shrink-0 group outline-none transition-all duration-300
+                  ${isDimmed ? 'opacity-40 grayscale' : 'opacity-100'}
+                  ${isSelected ? 'scale-110' : 'hover:scale-105'}
+                `}
+             >
+                <div className={`
+                  w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300
+                  ${isSelected 
+                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-500/20 ring-4 ring-emerald-50' 
+                    : isActive 
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-600' 
+                      : 'border-slate-200 bg-slate-50 text-slate-400 group-hover:border-emerald-300'}
+                `}>
+                  <stage.icon className="w-5 h-5" />
+                </div>
+                <div className="text-center mt-1">
+                  <p className={`text-sm font-medium transition-colors ${isSelected ? 'text-emerald-700' : (isActive ? 'text-slate-900' : 'text-slate-600')}`}>
+                    {stage.title}
+                  </p>
+                  <p className="text-xs font-mono text-slate-500 mt-1">{stage.count} units</p>
+                </div>
+             </button>
+             {/* Visual Arrow Indicator between steps */}
+             {!isLast && (
+               <div className={`flex items-center justify-center pb-8 transition-opacity duration-300 ${isDimmed ? 'opacity-20' : 'text-slate-300'}`}>
+                 <ArrowRight className="w-5 h-5" />
+               </div>
+             )}
+           </React.Fragment>
          );
        })}
      </div>
@@ -221,131 +326,431 @@ const ProcessPipeline = () => (
 
 // --- PAGE COMPONENTS ---
 
-const HomePage = ({ setActivePage }) => (
-  <div className="space-y-10 animate-in fade-in duration-500">
-    
-    {/* Page Header */}
-    <div className="flex items-center justify-between">
-      <div>
-        <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">Dashboard Overview</h2>
-        <p className="text-base text-slate-500 mt-1">Tuesday, November 19, 2025</p>
-      </div>
-      <Button onClick={() => setActivePage('new-batch')} className="px-5 py-2.5">
-        <Plus className="w-4 h-4" /> Start New Batch
-      </Button>
-    </div>
+const HomePage = ({ setActivePage }) => {
+  // --- STATE MANAGEMENT ---
+  const [timeFilter, setTimeFilter] = useState('all'); 
+  const [stageFilter, setStageFilter] = useState(null); 
+  
+  // Defaults to 'stage' so the user sees the stage sorting immediately
+  const [sortCategory, setSortCategory] = useState('stage'); 
+  const [sortSpecifics, setSortSpecifics] = useState('stage_asc');
 
-    {/* Stats Grid */}
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {DETAILED_STATS.map((stat, index) => (
-        <Card key={index} className="p-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-slate-700 uppercase tracking-wider">{stat.label}</h3>
-            <div className={`p-2 rounded-full ${stat.icon.name === 'Zap' ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                <stat.icon className="w-4 h-4" />
-            </div>
-          </div>
-          
-          <div className="mb-4">
-            <div className="flex items-baseline gap-2">
-              <p className="text-4xl font-bold text-slate-900 tracking-tight">{stat.value}</p>
-              <span className="text-base font-medium text-slate-400">{stat.unit}</span>
-            </div>
-            <p className={`text-xs font-medium mt-1 ${stat.trendColor}`}>{stat.trend}</p>
-          </div>
-          
-          <div className="pt-4 border-t border-slate-100">
-            {stat.breakdown ? (
-              <div className="flex justify-between text-sm">
-                {stat.breakdown.map((item, i) => (
-                  <div key={i} className="flex flex-col">
-                    <span className="text-slate-500">{item.label}</span>
-                    <span className="font-semibold text-slate-800">{item.val}</span>
-                  </div>
-                ))}
+  // --- HELPERS ---
+  
+  // Handle selecting a stage from the pipeline
+  const handleStageSelect = (id) => {
+    if (stageFilter === id) {
+      setStageFilter(null); // Toggle off if already selected
+    } else {
+      setStageFilter(id); // Select new stage
+    }
+  };
+
+  // Reset specific sort when category changes
+  const handleCategoryChange = (e) => {
+    const newCategory = e.target.value;
+    setSortCategory(newCategory);
+    
+    // Set reasonable defaults for the new category
+    if (newCategory === 'id') setSortSpecifics('newest');
+    else if (newCategory === 'species') setSortSpecifics('alpha_asc');
+    else if (newCategory === 'stage') setSortSpecifics('stage_asc');
+    else if (newCategory === 'status') setSortSpecifics('priority');
+    else setSortSpecifics('default');
+  };
+
+  // --- 1. FILTER LOGIC (Date + Stage + Status Specifics) ---
+  const filteredBatches = useMemo(() => {
+    const today = new Date('2025-11-19'); 
+    
+    return ACTIVE_BATCHES.filter(batch => {
+      // 1. Stage Filter (from Visual Pipeline Click)
+      if (stageFilter && batch.stageId !== stageFilter) return false;
+
+      // 2. Strict Stage Filter (from Dropdown)
+      if (sortCategory === 'stage' && sortSpecifics.startsWith('stage_')) {
+        const targetStageId = {
+          'stage_growing': 1,
+          'stage_pretreatment': 2,
+          'stage_treatment': 3,
+          'stage_drying': 4,
+          'stage_finished': 5
+        }[sortSpecifics];
+
+        if (targetStageId && batch.stageId !== targetStageId) return false;
+      }
+
+      // 3. Strict Status Filter (from Dropdown)
+      if (sortCategory === 'status' && sortSpecifics.startsWith('status_')) {
+        const targetStatus = {
+          'status_issue': 'Issue',
+          'status_overdue': 'Overdue',
+          'status_processing': 'Processing',
+          'status_complete': 'Complete'
+        }[sortSpecifics];
+        
+        if (targetStatus && batch.status !== targetStatus) return false;
+      }
+
+      // 4. Time Filter
+      if (timeFilter === 'all') return true;
+      const batchDate = new Date(batch.date);
+      const diffTime = Math.abs(today - batchDate);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (timeFilter === 'today') return diffDays === 0;
+      if (timeFilter === 'week') return diffDays <= 7;
+      if (timeFilter === 'month') return diffDays <= 30;
+      if (timeFilter === 'year') return diffDays <= 365;
+      return true;
+    });
+  }, [timeFilter, stageFilter, sortCategory, sortSpecifics]);
+
+  // --- 2. SORT LOGIC ---
+  const sortedBatches = useMemo(() => {
+    return [...filteredBatches].sort((a, b) => {
+      
+      // --- ID SORT ---
+      if (sortCategory === 'id') {
+        if (sortSpecifics === 'newest') return b.id.localeCompare(a.id); 
+        if (sortSpecifics === 'oldest') return a.id.localeCompare(b.id);
+      }
+
+      // --- SPECIES SORT ---
+      if (sortCategory === 'species') {
+        if (sortSpecifics.startsWith('stage_')) {
+           const stageComparison = sortSpecifics === 'stage_asc' 
+             ? a.stageId - b.stageId 
+             : b.stageId - a.stageId;
+           if (stageComparison !== 0) return stageComparison;
+           return a.species.localeCompare(b.species);
+        }
+        if (sortSpecifics === 'alpha_asc') return a.species.localeCompare(b.species);
+        if (sortSpecifics === 'alpha_desc') return b.species.localeCompare(a.species);
+      }
+
+      // --- STAGE SORT ---
+      if (sortCategory === 'stage') {
+        if (sortSpecifics === 'stage_asc') return a.stageId - b.stageId;
+        if (sortSpecifics === 'stage_desc') return b.stageId - a.stageId;
+        return b.id.localeCompare(a.id); 
+      }
+
+      // --- STATUS SORT (UPDATED) ---
+      if (sortCategory === 'status') {
+        const getPriority = (s) => {
+          if (s === 'Issue') return 0;
+          if (s === 'Overdue') return 1;
+          if (s === 'Processing') return 2;
+          return 3;
+        };
+        
+        if (sortSpecifics === 'priority') return getPriority(a.status) - getPriority(b.status);
+        if (sortSpecifics === 'normal') return getPriority(b.status) - getPriority(a.status);
+        
+        // For strict status filters (status_issue, etc.), the list is already filtered to one status type.
+        // We can just default to sorting by ID or Date within that status group.
+        return b.id.localeCompare(a.id);
+      }
+
+      return 0;
+    });
+  }, [filteredBatches, sortCategory, sortSpecifics]);
+
+
+  // --- RENDER OPTIONS FOR "SPECIFICS" DROPDOWN ---
+  const renderSpecificOptions = () => {
+    switch (sortCategory) {
+      case 'id':
+        return (
+          <>
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </>
+        );
+      case 'species':
+        return (
+          <>
+            <option value="alpha_asc">Name (A-Z)</option>
+            <option value="alpha_desc">Name (Z-A)</option>
+            <option value="stage_asc">Stage (Low → High)</option>
+            <option value="stage_desc">Stage (High → Low)</option>
+          </>
+        );
+      case 'stage':
+        return (
+          <>
+            {/* Section 1: Sequence Ordering */}
+            <option disabled className="font-bold text-slate-900 bg-slate-50 pt-2">SEQUENCE ORDER</option>
+            <option disabled className="text-slate-300">────────────────</option>
+            <option value="stage_asc">Growing → Finished</option>
+            <option value="stage_desc">Finished → Growing</option>
+            
+            {/* Spacer */}
+            <option disabled>&nbsp;</option>
+
+            {/* Section 2: Specific Filtering */}
+            <option disabled className="font-bold text-slate-900 bg-slate-50 pt-2">FILTER BY STAGE</option>
+            <option disabled className="text-slate-300">────────────────</option>
+            <option value="stage_growing">Growing</option>
+            <option value="stage_pretreatment">Pre-treatment</option>
+            <option value="stage_treatment">Treatment</option>
+            <option value="stage_drying">Drying</option>
+            <option value="stage_finished">Finished Product</option>
+          </>
+        );
+      case 'status':
+        return (
+          <>
+            {/* Section 1: Sequence Ordering */}
+            <option disabled className="font-bold text-slate-900 bg-slate-50 pt-2">SEQUENCE ORDER</option>
+            <option disabled className="text-slate-300">────────────────</option>
+            <option value="priority">Priority (Critical First)</option>
+            <option value="normal">Normal (Safe First)</option>
+            
+            {/* Spacer */}
+            <option disabled>&nbsp;</option>
+
+            {/* Section 2: Specific Filtering */}
+            <option disabled className="font-bold text-slate-900 bg-slate-50 pt-2">FILTER BY STATUS</option>
+            <option disabled className="text-slate-300">────────────────</option>
+            <option value="status_issue">Issue / Attention</option>
+            <option value="status_overdue">Overdue</option>
+            <option value="status_processing">Processing</option>
+            <option value="status_complete">Complete</option>
+          </>
+        );
+      default:
+        return <option value="default">Default</option>;
+    }
+  };
+
+  // Determine if clear button should show for strict filters
+  const showClearButton = 
+    (stageFilter) || 
+    (sortCategory === 'stage' && sortSpecifics.startsWith('stage_') && !sortSpecifics.includes('_asc') && !sortSpecifics.includes('_desc')) ||
+    (sortCategory === 'status' && sortSpecifics.startsWith('status_'));
+
+  // Reset function based on current category
+  const handleReset = () => {
+    setStageFilter(null);
+    if (sortCategory === 'stage') setSortSpecifics('stage_asc');
+    if (sortCategory === 'status') setSortSpecifics('priority');
+  };
+
+  return (
+    <div className="space-y-10 animate-in fade-in duration-500">
+      
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">Dashboard Overview</h2>
+          <p className="text-base text-slate-500 mt-1">Tuesday, November 19, 2025</p>
+        </div>
+        <Button onClick={() => setActivePage('new-batch')} className="px-5 py-2.5">
+          <Plus className="w-4 h-4" /> Start New Batch
+        </Button>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {DETAILED_STATS.map((stat, index) => (
+          <Card key={index} className="p-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between h-10 mb-2">
+              <h3 className="text-sm font-medium text-slate-700 uppercase tracking-wider">{stat.label}</h3>
+              <div className={`p-2 rounded-full ${stat.icon.name === 'Zap' ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                  <stat.icon className="w-4 h-4" />
               </div>
-            ) : (
-               <p className="text-sm text-slate-500">{stat.footer}</p>
+            </div>
+            
+            <div className="mb-4">
+              <div className="flex items-baseline gap-2 h-10">
+                <p className="text-4xl font-bold text-slate-900 tracking-tight">{stat.value}</p>
+                <span className="text-base font-medium text-slate-400 self-end pb-1">{stat.unit}</span>
+              </div>
+              <p className={`text-xs font-medium mt-1 ${stat.trendColor}`}>{stat.trend}</p>
+            </div>
+            
+            <div className="pt-4 border-t border-slate-100 mt-auto">
+              {stat.breakdown ? (
+                <div className="flex justify-between text-sm">
+                  {stat.breakdown.map((item, i) => (
+                    <div key={i} className="flex flex-col">
+                      <span className="text-slate-500 text-xs">{item.label}</span>
+                      <span className="font-semibold text-slate-800">{item.val}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">{stat.footer}</p>
+              )}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Pipeline Section */}
+      <section>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <h3 className="text-lg font-semibold text-slate-900">Production Pipeline</h3>
+            {/* Combined Filter Indicator (Visual + Dropdown) */}
+            {showClearButton && (
+               <button 
+                 onClick={handleReset}
+                 className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-xs font-medium hover:bg-emerald-200 transition-colors"
+               >
+                 Clear Filters
+                 <X className="w-3 h-3" />
+               </button>
             )}
           </div>
-        </Card>
-      ))}
-    </div>
-
-    {/* Pipeline Section */}
-    <section>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-slate-900">Production Pipeline</h3>
-        <button className="text-sm text-emerald-600 hover:text-emerald-700 font-medium flex items-center gap-1">
-          View All Stages <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-      <ProcessPipeline />
-    </section>
-
-    {/* Main Content Area */}
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      {/* Active Batches Table */}
-      <Card className="lg:col-span-2 p-0 overflow-hidden">
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">Active Batches</h3>
-          <Button variant="ghost" className="px-3 py-1.5 text-sm">Manage</Button>
+          <div className="text-sm text-slate-500">
+            Click a stage to filter active batches
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-medium tracking-wide">
-              <tr>
-                <th className="px-6 py-3">ID</th>
-                <th className="px-6 py-3">Species</th>
-                <th className="px-6 py-3">Current Stage</th>
-                <th className="px-6 py-3 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {ACTIVE_BATCHES.map((batch) => (
-                <tr key={batch.id} className="hover:bg-slate-50 transition-colors cursor-pointer">
-                  <td className="px-6 py-4 font-semibold text-slate-800">
-                    #{batch.id}
-                  </td>
-                  <td className="px-6 py-4 text-slate-700">{batch.species}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-20 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                        <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${batch.progress}%` }}></div>
-                      </div>
-                      <span className="text-sm text-slate-500">{batch.stageName}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                     <Badge variant="active">Processing</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+        <ProcessPipeline selectedStage={stageFilter} onSelectStage={handleStageSelect} />
+      </section>
 
-      {/* Activity Feed */}
-      <Card className="p-0 overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
-          <h3 className="text-lg font-semibold text-slate-900">Recent Activity</h3>
-        </div>
-        <div className="p-6 space-y-7">
-          {RECENT_ACTIVITY.map((activity) => (
-            <div key={activity.id} className="flex gap-4">
-              <div className={`mt-1.5 w-2 h-2 rounded-full ${activity.user.includes('System') ? 'bg-blue-400' : 'bg-slate-300'} shrink-0`}></div>
-              <div>
-                <p className="text-sm text-slate-800 leading-tight">{activity.action}</p>
-                <p className="text-xs text-slate-500 mt-1">{activity.user} • {activity.time}</p>
+      {/* Main Content Area */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Active Batches Table */}
+        <Card className="lg:col-span-2 p-0 overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/30">
+            <h3 className="text-lg font-semibold text-slate-900">Active Batches</h3>
+            
+            {/* --- 3-LEVEL SORTING CONTROLS --- */}
+            {/* Flex-nowrap + overflow handling to prevent wrapping */}
+            <div className="flex items-center gap-2 flex-nowrap overflow-x-auto pb-2 sm:pb-0">
+              
+              {/* 1. DATE FILTER */}
+              <div className="relative group shrink-0">
+                <CalendarDays className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <select 
+                  value={timeFilter}
+                  onChange={(e) => setTimeFilter(e.target.value)}
+                  className="appearance-none bg-white border border-slate-200 pl-8 pr-8 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-100 shadow-sm cursor-pointer"
+                >
+                  <option value="all">All Time</option>
+                  <option value="today">Today</option>
+                  <option value="week">This Week</option>
+                  <option value="month">This Month</option>
+                  <option value="year">This Year</option>
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
               </div>
+
+              {/* 2. CATEGORY SORT */}
+              <div className="relative group shrink-0">
+                <ListFilter className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <select 
+                  value={sortCategory}
+                  onChange={handleCategoryChange}
+                  className="appearance-none bg-white border border-slate-200 pl-8 pr-8 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-100 shadow-sm cursor-pointer"
+                >
+                  <option value="id">ID</option>
+                  <option value="species">Species</option>
+                  <option value="stage">Stage</option>
+                  <option value="status">Status</option>
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* 3. SPECIFICS FILTER (Dynamic) */}
+              <div className="relative group shrink-0">
+                <ArrowDownUp className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <select 
+                  value={sortSpecifics}
+                  onChange={(e) => setSortSpecifics(e.target.value)}
+                  className="appearance-none bg-white border border-slate-200 pl-8 pr-8 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-100 shadow-sm cursor-pointer min-w-[180px]"
+                >
+                  {renderSpecificOptions()}
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
+              </div>
+
             </div>
-          ))}
-        </div>
-      </Card>
+          </div>
+          
+          <div className="overflow-x-auto flex-grow">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-medium tracking-wide border-b border-slate-100">
+                <tr>
+                  <th className="px-6 py-3">ID</th>
+                  <th className="px-6 py-3">Species</th>
+                  <th className="px-6 py-3">Current Stage</th>
+                  <th className="px-6 py-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sortedBatches.length > 0 ? (
+                  sortedBatches.map((batch) => (
+                    <tr key={batch.id} className="hover:bg-slate-50 transition-colors cursor-pointer">
+                      <td className="px-6 py-4 font-semibold text-slate-800">
+                        #{batch.id}
+                      </td>
+                      <td className="px-6 py-4 text-slate-700">{batch.species}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-20 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                            <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${batch.progress}%` }}></div>
+                          </div>
+                          <span className="text-sm text-slate-500">{batch.stageName}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                         <StatusBadge 
+                           status={batch.status} 
+                           daysLeft={batch.daysLeft} 
+                           issueContext={batch.issueContext}
+                         />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-12 text-center">
+                      <div className="flex flex-col items-center justify-center text-slate-400">
+                        <Filter className="w-8 h-8 mb-2 opacity-50" />
+                        <p className="text-sm">No batches found for this filter.</p>
+                        {showClearButton && (
+                          <button 
+                            onClick={handleReset}
+                            className="mt-2 text-emerald-600 hover:text-emerald-700 text-xs font-medium"
+                          >
+                            Reset Filters
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* Activity Feed */}
+        <Card className="p-0 overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-slate-100">
+            <h3 className="text-lg font-semibold text-slate-900">Recent Activity</h3>
+          </div>
+          <div className="p-6 space-y-7 flex-grow">
+            {RECENT_ACTIVITY.map((activity) => (
+              <div key={activity.id} className="flex gap-4">
+                <div className={`mt-1.5 w-2 h-2 rounded-full ${activity.user.includes('System') ? 'bg-blue-400' : 'bg-slate-300'} shrink-0`}></div>
+                <div>
+                  <p className="text-sm text-slate-800 leading-tight">{activity.action}</p>
+                  <p className="text-xs text-slate-500 mt-1">{activity.user} • {activity.time}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const NewBatchPage = ({ setActivePage }) => {
   const [submitted, setSubmitted] = useState(false);
@@ -402,7 +807,7 @@ const NewBatchPage = ({ setActivePage }) => {
               <div className="space-y-2">
                 <label className="text-xs text-slate-600 font-medium">Harvest Date</label>
                 <div className="relative">
-                  <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                  <CalendarDays className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                   <input 
                     type="date" 
                     required
