@@ -1,6 +1,6 @@
 import React from 'react';
 import { Thermometer } from 'lucide-react';
-import { Card, Button } from '../components/ui/SharedComponents';
+import { Card, Button } from '../../components/ui/SharedComponents';
 
 export const ConfigurationPage = () => (
   <div className="max-w-3xl mx-auto py-10 animate-in fade-in duration-500">

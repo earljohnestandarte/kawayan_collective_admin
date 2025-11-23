@@ -44,7 +44,7 @@ export const STAGE_DATA = [
   { id: 2, title: 'Pre-Treatment', count: 120, icon: Droplets, status: 'warning' },
   { id: 3, title: 'Treatment', count: 85, icon: FlaskConical, status: 'active' },
   { id: 4, title: 'Drying', count: 64, icon: Wind, status: 'active' },
-  { id: 5, title: 'Finished Product', count: 121, icon: Package, status: 'success' },
+  { id: 5, title: 'Finished', count: 121, icon: Package, status: 'success' },
 ];
 
 export const ACTIVE_BATCHES = [

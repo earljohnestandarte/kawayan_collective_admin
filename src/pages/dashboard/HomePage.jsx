@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, CalendarDays, ChevronDown, ListFilter, ArrowDownUp, Filter, X } from 'lucide-react';
-import { Card, StatusBadge, Button } from '../components/ui/SharedComponents';
-import { ProcessPipeline } from '../components/dashboard/ProcessPipeline';
-import { DETAILED_STATS, ACTIVE_BATCHES, RECENT_ACTIVITY } from '../data/mockData';
+import { Card, StatusBadge, Button } from '../../components/ui/SharedComponents';
+import { ProcessPipeline } from '../../components/homepage/ProcessPipeLine';
+import { DETAILED_STATS, ACTIVE_BATCHES, RECENT_ACTIVITY } from '../../data/mockData';
 
 export const HomePage = ({ setActivePage }) => {
   // --- STATE MANAGEMENT ---
