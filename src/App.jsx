@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
 import { Menu, Bell, Sprout } from 'lucide-react';
-// Updated Import: Use Sidebar instead of Header
-import { Sidebar } from './components/layout/SideBar';
+
+// Layout
+import { Sidebar } from './components/layout/Sidebar';
+
+// Pages
 import { HomePage } from './pages/dashboard/HomePage';
+import { TotalInventory } from './pages/dashboard/TotalInventory';
+import { YieldEfficiency } from './pages/dashboard/YieldEfficiency';
+
 import { NewBatchPage } from './pages/NewBatchPage';
-import { ConfigurationPage } from './pages/configuration/ConfigurationPage';
+
+
+import { ConfigurationPage } from './pages/Configuration/ConfigurationPage';
+// Import the new page
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
@@ -12,6 +21,7 @@ export default function App() {
 
   return (
     <>
+      {/* Local Styles for Scrollbar (optional if using Tailwind plugin) */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         :root { font-family: 'Inter', sans-serif; }
@@ -19,21 +29,20 @@ export default function App() {
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
 
-      {/* Main App Container: Flex Row for Sidebar + Content */}
-      <div className="flex h-screen bg-slate-50 text-slate-900 selection:bg-emerald-100 selection:text-emerald-900 font-sans overflow-hidden">
+      <div className="flex h-screen bg-slate-50 text-slate-900 font-sans overflow-hidden">
         
-        {/* 1. Sidebar (Fixed Left) */}
+        {/* 1. Sidebar Navigation */}
         <Sidebar 
           activePage={activePage} 
           setActivePage={setActivePage}
           isMobileOpen={isMobileOpen}
-          setIsMobileOpen={setIsMobileOpen} // Renamed prop for clarity in Sidebar
+          setIsMobileOpen={setIsMobileOpen} 
         />
 
-        {/* 2. Main Content Wrapper */}
+        {/* 2. Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           
-          {/* Mobile Top Bar (Visible only on small screens) */}
+          {/* Mobile Top Bar */}
           <header className="lg:hidden bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 shrink-0 z-30">
             <div className="flex items-center gap-3">
               <button 
@@ -54,14 +63,21 @@ export default function App() {
             </button>
           </header>
 
-          {/* Scrollable Page Content */}
+          {/* Dynamic Page Content */}
           <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 scroll-smooth">
             <div className="max-w-7xl mx-auto">
               {(() => {
                 switch (activePage) {
                   case 'home': return <HomePage setActivePage={setActivePage} />;
+
+                  // The Route for Total Inventory
+                  case 'total-inventory': return <TotalInventory />;
+                  case 'yield-efficiency': return <YieldEfficiency />;
+                  
                   case 'new-batch': return <NewBatchPage setActivePage={setActivePage} />;
+                  
                   case 'configuration': return <ConfigurationPage />;
+                  
                   default: return <HomePage setActivePage={setActivePage} />;
                 }
               })()}
