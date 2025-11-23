@@ -54,6 +54,7 @@ export const ACTIVE_BATCHES = [
     species: 'Dendrocalamus Asper', 
     stageId: 3, 
     stageName: 'Treatment', 
+    quantity: 85, // Added Quantity
     progress: 60, 
     status: 'Overdue', 
     daysLeft: -2
@@ -64,6 +65,7 @@ export const ACTIVE_BATCHES = [
     species: 'Bambusa Blumeana', 
     stageId: 1, 
     stageName: 'Growing', 
+    quantity: 450, // Added Quantity
     progress: 20, 
     status: 'Processing',
     daysLeft: 45
@@ -74,6 +76,7 @@ export const ACTIVE_BATCHES = [
     species: 'Bambusa Blumeana', 
     stageId: 5, 
     stageName: 'Finished Product', 
+    quantity: 121, // Added Quantity
     progress: 100, 
     status: 'Complete',
     daysLeft: 0
@@ -84,6 +87,7 @@ export const ACTIVE_BATCHES = [
     species: 'Bambusa Vulgaris', 
     stageId: 2, 
     stageName: 'Pre-Treatment', 
+    quantity: 120, // Added Quantity
     progress: 40, 
     status: 'Issue', 
     issueContext: 'Kiln Malfunction'
@@ -94,6 +98,7 @@ export const ACTIVE_BATCHES = [
     species: 'Bambusa Blumeana', 
     stageId: 4, 
     stageName: 'Drying', 
+    quantity: 64, // Added Quantity
     progress: 80, 
     status: 'Processing',
     daysLeft: 12
