@@ -26,7 +26,8 @@ Development (will be made, kawiwi on  ko)
 
 
 # 2. Commit Format  
-feature/description  
-fix/description  
-refactor/descriptin  
-style/descriptin  
+feature/description (A certain function) 
+fix/description  (Solution to a function problem)
+revision/description (Redo a certain UI or function)
+refactor/descriptin  (Redo code but same outcome)
+style/descriptin  (Redoing style related shts)
