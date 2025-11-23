@@ -18,29 +18,15 @@ npm run dev
 ----------------------------------------------------------------------------------------------------------------------------------------
 # Commit Ruling
 
-#1. Branches Available and Purpose
-
-
-Main
-
-
-Master (Will be deleted)
-
-
-Development (will be made, kawiwi on  ko) 
+# 1. Branches Available and Purpose  
+Main  
+Master (Will be deleted)  
+Development (will be made, kawiwi on  ko)  
 
 
 
-#2. Commit Format
-
-
-feature/description
-
-
-fix/description
-
-
-refactor/descriptin
-
-
-style/descriptin
+# 2. Commit Format  
+feature/description  
+fix/description  
+refactor/descriptin  
+style/descriptin  
