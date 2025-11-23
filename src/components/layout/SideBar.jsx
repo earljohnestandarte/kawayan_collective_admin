@@ -34,8 +34,6 @@ const NAV_STRUCTURE = [
     icon: Settings,
     children: [
       { id: 'configuration', label: 'Overview', icon: Settings },
-      { id: 'security', label: 'Security', icon: Shield },
-      { id: 'users', label: 'Team Members', icon: Users },
     ]
   }
 ];
