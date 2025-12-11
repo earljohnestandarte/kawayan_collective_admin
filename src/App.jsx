@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Menu, Bell, Sprout } from 'lucide-react';
 
 // Layout
@@ -13,11 +13,39 @@ import { NewBatchPage } from './pages/NewBatchPage';
 
 
 import { ConfigurationPage } from './pages/Configuration/ConfigurationPage';
+import { MasterDataLots } from './pages/Configuration/MasterDataLots';
+import { LoginPage } from './pages/Login';
+import api from './services/apiService';
 // Import the new page
 
 export default function App() {
-  const [activePage, setActivePage] = useState('home');
+  const [activePage, setActivePage] = useState(() => {
+    // initialize from hash if present (e.g. #login)
+    const h = window.location.hash.replace('#', '');
+    return h || 'home';
+  });
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  // On mount: verify token (if any) with /auth/me. If invalid, redirect to login.
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setActivePage(prev => prev === 'login' ? 'login' : 'login');
+      return;
+    }
+
+    api.get('/auth/me')
+      .then(() => {
+        // valid token, keep current page if not login
+        if (activePage === 'login') setActivePage('home');
+      })
+      .catch((err) => {
+        console.warn('Token verification failed:', err);
+        localStorage.removeItem('token');
+        setActivePage('login');
+        window.location.hash = '#login';
+      });
+  }, []);
 
   return (
     <>
@@ -30,14 +58,15 @@ export default function App() {
       `}</style>
 
       <div className="flex h-screen bg-slate-50 text-slate-900 font-sans overflow-hidden">
-        
-        {/* 1. Sidebar Navigation */}
-        <Sidebar 
-          activePage={activePage} 
-          setActivePage={setActivePage}
-          isMobileOpen={isMobileOpen}
-          setIsMobileOpen={setIsMobileOpen} 
-        />
+        {/* Don't show sidebar on the login page */}
+        {activePage !== 'login' && (
+          <Sidebar 
+            activePage={activePage} 
+            setActivePage={setActivePage}
+            isMobileOpen={isMobileOpen}
+            setIsMobileOpen={setIsMobileOpen} 
+          />
+        )}
 
         {/* 2. Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -77,6 +106,8 @@ export default function App() {
                   case 'new-batch': return <NewBatchPage setActivePage={setActivePage} />;
                   
                   case 'configuration': return <ConfigurationPage />;
+                  case 'master-lots': return <MasterDataLots />;
+                  case 'login': return <LoginPage setActivePage={setActivePage} />;
                   
                   default: return <HomePage setActivePage={setActivePage} />;
                 }

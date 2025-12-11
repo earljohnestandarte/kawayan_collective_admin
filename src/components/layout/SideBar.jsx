@@ -36,6 +36,15 @@ const NAV_STRUCTURE = [
       { id: 'configuration', label: 'Overview', icon: Settings },
     ]
   }
+  ,
+  {
+    id: 'masterdata-group',
+    label: 'Master Data',
+    icon: FileText,
+    children: [
+      { id: 'master-lots', label: 'Lots', icon: FileText },
+    ]
+  }
 ];
 
 export const Sidebar = ({ activePage, setActivePage, isMobileOpen, setIsMobileOpen }) => {
